@@ -42,6 +42,7 @@ export default defineContentScript({
       if (message.type === "overlay.show") bus.emit("show");
       if (message.type === "overlay.command") bus.emit({ action: message.action });
       if (message.type === "overlay.state") sendResponse(bus.snapshot());
+      if (message.type === "overlay.device") bus.emit({ device: message.state });
     });
 
     const ui = await createShadowRootUi<VueApp>(ctx, {

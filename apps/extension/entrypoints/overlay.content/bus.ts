@@ -1,7 +1,8 @@
+import type { DeviceState } from "../../lib/devices";
 import type { OverlayAction, OverlaySnapshot } from "../../lib/messages";
 
-/** activate: show and annotate; show: show only; an action: a shortcut command. */
-export type OverlayCommand = "activate" | "show" | { action: OverlayAction };
+/** activate: show and annotate; show: show only; an action: a shortcut command; device: emulation changed. */
+export type OverlayCommand = "activate" | "show" | { action: OverlayAction } | { device: DeviceState };
 
 /** Commands from the background that may arrive before the Vue app mounts; they are queued. */
 export interface OverlayBus {

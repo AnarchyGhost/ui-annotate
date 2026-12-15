@@ -1,4 +1,5 @@
 import type { Annotation, AnnotationInput, AnnotationPatch, LiveClient, ServerEvent, Session } from "@ui-annotate/protocol";
+import type { DeviceId, DeviceState } from "./devices";
 import type { OriginSettings } from "./settings";
 
 /** Requests from the overlay and the popup to the background, the only place that talks to the server. */
@@ -20,7 +21,10 @@ export type BackgroundRequest =
   /** Configured keys of the extension commands, for the popup and toolbar tooltips. */
   | { type: "shortcuts.get" }
   /** From the overlay: inject the MAIN-world resolver into the sender's tab again. */
-  | { type: "resolver.ensure" };
+  | { type: "resolver.ensure" }
+  /** Emulated device of a tab: the sender's tab from the overlay, `tabId` from the popup. */
+  | { type: "device.get"; tabId?: number }
+  | { type: "device.set"; tabId?: number; device: DeviceId; landscape: boolean };
 
 /** Overlay actions bound to the extension commands of the manifest. */
 export type OverlayAction = "overlay" | "annotate" | "markers" | "resolved";
@@ -71,6 +75,8 @@ export type ResponseMap = {
   "tab.show": { ok: true };
   "shortcuts.get": Shortcuts;
   "resolver.ensure": { ok: true };
+  "device.get": DeviceState;
+  "device.set": DeviceState;
 };
 
 export type BackgroundResponse<K extends BackgroundRequest["type"]> =
@@ -87,7 +93,9 @@ export type OverlayMessage =
   | { type: "overlay.activate" }
   | { type: "overlay.show" }
   | { type: "overlay.command"; action: OverlayAction }
-  | { type: "overlay.state" };
+  | { type: "overlay.state" }
+  /** The tab's emulated device changed (popup, toolbar, or the user closed Chrome's debugging bar). */
+  | { type: "overlay.device"; state: DeviceState };
 
 /** Answer to overlay.state; null while the overlay is injected but not mounted. */
 export interface OverlaySnapshot {

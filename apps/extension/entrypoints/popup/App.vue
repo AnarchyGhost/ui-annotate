@@ -3,6 +3,7 @@ import type { DispatchAgent, LiveClient } from "@ui-annotate/protocol";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { browser } from "wxt/browser";
 import type { OverlayAction, OverlaySnapshot, ServerStatus, Shortcuts } from "../../lib/messages";
+import { DEVICE_LABEL, DEVICE_ORDER, PRESETS, type DeviceId, type DeviceState } from "../../lib/devices";
 import { send } from "../../lib/messaging";
 import {
   DEFAULT_SERVER_URL,
@@ -160,7 +161,27 @@ async function readTab() {
   tab.value = { id: active.id, origin: url.origin, path: url.pathname };
   settings.value = await send({ type: "origin.get", origin: url.origin });
   rootDraft.value = settings.value.projectRoot ?? "";
+  device.value = await send({ type: "device.get", tabId: active.id }).catch(() => null);
 }
+
+const device = ref<DeviceState | null>(null);
+
+async function setDevice(next: DeviceId, landscape: boolean) {
+  if (!tab.value) return;
+  actionError.value = null;
+  try {
+    device.value = await send({ type: "device.set", tabId: tab.value.id, device: next, landscape });
+  } catch (error) {
+    actionError.value = error instanceof Error ? error.message : String(error);
+  }
+}
+
+const deviceHint = computed(() => {
+  const current = device.value?.device ?? "desktop";
+  if (current === "desktop" && device.value?.attached) return "Desktop. Chrome's debugging bar stays shown for a quick switch back; its Cancel button ends debugging.";
+  if (current === "desktop") return "No emulation. Tablet and Mobile emulate the viewport, touch and a mobile user agent.";
+  return `${PRESETS[current].label}. Chrome shows a debugging bar meanwhile; closing it goes back to Desktop.`;
+});
 
 /** Opening the popup shows the overlay on the page; the mode is left as it is. */
 async function showOverlay() {
@@ -354,6 +375,30 @@ onBeforeUnmount(() => {
         <span class="text">
           <span class="label">Hash routes are separate pages</span>
           <span class="hint">For apps routed by <code>#/path</code>.</span>
+        </span>
+      </label>
+      <div v-if="device?.supported" class="field" data-testid="popup-device">
+        <span class="label">Device</span>
+        <div class="segmented" role="radiogroup" aria-label="Device">
+          <button
+            v-for="id in DEVICE_ORDER"
+            :key="id"
+            role="radio"
+            :aria-checked="device.device === id"
+            :class="{ active: device.device === id }"
+            :data-testid="`popup-device-${id}`"
+            @click="setDevice(id, device.landscape)"
+          >
+            {{ DEVICE_LABEL[id] }}
+          </button>
+        </div>
+        <span class="hint">{{ deviceHint }}</span>
+      </div>
+      <label v-if="device?.supported && device.device !== 'desktop'" class="switch">
+        <input type="checkbox" :checked="device.landscape" data-testid="popup-landscape" @change="setDevice(device.device, ($event.target as HTMLInputElement).checked)" />
+        <span class="track" />
+        <span class="text">
+          <span class="label">Landscape</span>
         </span>
       </label>
       <div class="field">

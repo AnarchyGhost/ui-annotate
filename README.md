@@ -253,6 +253,14 @@ Rebind them in the browser: *Change shortcuts* in the popup opens the shortcut s
 | Area | drag on a non-text area |
 | Save / newline / cancel | Enter / Shift+Enter / Esc |
 
+The device button of the toolbar (Chromium only) switches Desktop, Tablet (iPad Air, 820×1180) and
+Mobile (iPhone 14, 390×844): hovering it (or a tap on touch) opens a menu of the three, a click cycles them.
+It emulates the device as DevTools' device mode does: viewport, pixel ratio, touch and a mobile
+user agent, through `chrome.debugger`. The device width is kept; the height is capped to the tab,
+so the page scrolls and the toolbar stays visible. A second button switches portrait and landscape; the popup
+offers the same choice. Chrome shows its debugging bar meanwhile; closing it goes back to Desktop.
+Annotations record the viewport, so the agent knows which breakpoint the feedback is about.
+
 Markers follow their element and fall back to the stored position with a dashed border when it is
 gone. *Load on every visit* in the popup injects the overlay at page load; origins other than
 `localhost` and `127.0.0.1` ask for the host permission first.
