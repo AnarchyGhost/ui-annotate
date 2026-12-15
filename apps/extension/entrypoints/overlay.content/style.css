@@ -414,3 +414,259 @@
   margin: 0 0 8px;
   white-space: pre-wrap;
 }
+
+/* ---------- CSS inspector ---------- */
+.ua-inspector {
+  /* Over the toolbar, which often sits in the same corner. */
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.ua-inspector__help {
+  margin: 0;
+}
+
+.ua-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--ua-border);
+}
+
+.ua-tab {
+  padding: 4px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ua-fg-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ua-tab[aria-selected="true"] {
+  border-bottom-color: var(--ua-accent);
+  color: var(--ua-fg);
+  font-weight: 600;
+}
+
+.ua-inspector__group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ua-inspector__heading {
+  margin: 6px 0 2px;
+  color: var(--ua-fg-soft);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ua-prop {
+  display: flex;
+  align-items: stretch;
+  border-radius: 6px;
+}
+
+.ua-prop:hover {
+  background: var(--ua-bg-soft);
+}
+
+.ua-prop__main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ua-fg);
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ua-prop__name {
+  color: var(--ua-accent);
+}
+
+.ua-prop__value {
+  overflow-wrap: anywhere;
+}
+
+.ua-prop__resolved {
+  color: var(--ua-fg-soft);
+}
+
+.ua-prop--overridden .ua-prop__name,
+.ua-prop--overridden .ua-prop__value {
+  color: var(--ua-muted);
+  text-decoration: line-through;
+}
+
+.ua-prop__copy {
+  flex: none;
+  width: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ua-fg-soft);
+  cursor: pointer;
+}
+
+.ua-prop__copy:hover {
+  color: var(--ua-fg);
+  background: var(--ua-border);
+}
+
+.ua-rule__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ua-border);
+}
+
+.ua-rule__selector {
+  font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
+.ua-rule__source {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ua-fg-soft);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Box model, as in DevTools: margin > border > padding > content, one number per side. */
+.ua-box {
+  font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: center;
+}
+
+.ua-box__layer {
+  position: relative;
+  padding: 16px 26px;
+  border: 1px dashed var(--ua-muted);
+  border-radius: 4px;
+}
+
+.ua-box__margin {
+  background: rgba(249, 168, 77, 0.18);
+}
+
+.ua-box__border {
+  border-style: solid;
+  background: rgba(253, 221, 155, 0.3);
+}
+
+.ua-box__padding {
+  background: rgba(147, 196, 125, 0.25);
+}
+
+.ua-box__content {
+  padding: 6px;
+  border: 1px solid var(--ua-muted);
+  background: rgba(111, 168, 220, 0.3);
+}
+
+.ua-box__name {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  color: var(--ua-fg-soft);
+}
+
+.ua-box__t,
+.ua-box__b {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ua-box__t {
+  top: 2px;
+}
+
+.ua-box__b {
+  bottom: 2px;
+}
+
+.ua-box__l,
+.ua-box__r {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ua-box__l {
+  left: 6px;
+}
+
+.ua-box__r {
+  right: 6px;
+}
+
+.ua-inspector__edits {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--ua-bg-soft);
+}
+.ua-prop--changed .ua-prop__value,
+.ua-prop--changed .ua-prop__name {
+  color: var(--ua-warn);
+}
+.ua-prop__input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 1px 4px;
+  border: 1px solid var(--ua-accent);
+  border-radius: 4px;
+  background: var(--ua-bg);
+  color: var(--ua-fg);
+}
+.ua-prop__input--invalid {
+  border-color: var(--ua-danger);
+}
+.ua-inspector__edits .ua-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.ua-inspector-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.ua-check__status {
+  flex: none;
+  width: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+.ua-check--pass .ua-check__status {
+  color: var(--ua-ok);
+}
+.ua-check--warn .ua-check__status,
+.ua-check--warn .ua-prop__value {
+  color: var(--ua-warn);
+}
+.ua-check--fail .ua-check__status,
+.ua-check--fail .ua-prop__value {
+  color: var(--ua-danger);
+}

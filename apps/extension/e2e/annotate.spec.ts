@@ -54,6 +54,53 @@ test("click + note creates an element annotation and blocks the page click", asy
   expect(annotation!.targets[0]!.accessibility.role).toBe("button");
 });
 
+test("Inspector shows the CSS of the element, edits it live and adds the changes to the note", async ({ context, sw }) => {
+  const page = await open(context, sw);
+  await page.addStyleTag({ content: "button { color: rgb(200, 0, 0); } .primary { color: rgb(10, 20, 30); padding: 6px 12px; }" });
+  await page.locator("[data-testid=save]").click();
+  await page.getByTestId("ua-inspector-toggle").click();
+  const inspector = page.getByTestId("ua-inspector");
+  await expect(inspector).toBeVisible();
+  await expect(page.getByTestId("ua-inspector-box")).toContainText("6");
+  // The panel sits next to the editor, inside the viewport.
+  const [editorBox, inspectorBox, viewport] = [await page.getByTestId("ua-editor").boundingBox(), await inspector.boundingBox(), page.viewportSize()];
+  expect(inspectorBox!.x >= editorBox!.x + editorBox!.width || inspectorBox!.x + inspectorBox!.width <= editorBox!.x).toBe(true);
+  expect(inspectorBox!.x + inspectorBox!.width).toBeLessThanOrEqual(viewport!.width);
+
+  // Edit a value live: Esc in the field leaves the note open, Enter applies it to the page.
+  const save = page.locator("[data-testid=save]");
+  await inspector.getByTestId("ua-inspector-prop").filter({ hasText: "padding" }).first().click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("ua-editor")).toBeVisible();
+  await page.getByTestId("ua-inspector-rules").click();
+  await inspector.getByTestId("ua-inspector-rule").filter({ hasText: ".primary" }).getByTestId("ua-inspector-decl").filter({ hasText: "padding" }).click();
+  await inspector.getByTestId("ua-inspector-input").fill("not a size");
+  await page.keyboard.press("Enter");
+  await expect(inspector.getByTestId("ua-inspector-input")).toHaveAttribute("aria-invalid", "true");
+  await inspector.getByTestId("ua-inspector-input").fill("20px");
+  await page.keyboard.press("Enter");
+  await expect(save).toHaveCSS("padding-left", "20px");
+  await page.getByTestId("ua-comment").fill("Bigger:");
+  await page.getByTestId("ua-inspector-insert").click();
+  await expect(page.getByTestId("ua-comment")).toHaveValue(/^Bigger:\n\.primary \(<style>\)\n  padding: 6px 12px → 20px;$/);
+  await page.getByTestId("ua-inspector-styles").click();
+
+  await page.getByTestId("ua-inspector-rules").click();
+  const rules = inspector.getByTestId("ua-inspector-rule");
+  await expect(rules.first()).toContainText(".primary");
+  // The less specific button rule loses color to .primary.
+  await expect(rules.filter({ hasText: "button" }).locator(".ua-prop--overridden")).toContainText("color");
+  // Accessibility: dark text on the page's white background passes, a click adds the line.
+  await page.getByTestId("ua-inspector-a11y").click();
+  await expect(inspector.getByTestId("ua-inspector-check").filter({ hasText: "contrast" })).toContainText(/AA ✓/);
+  await inspector.getByTestId("ua-inspector-check").filter({ hasText: "role" }).locator("button").click();
+  await expect(page.getByTestId("ua-comment")).toHaveValue(/\nrole: button$/);
+  await page.getByTestId("ua-inspector-close").click();
+  await expect(inspector).toBeHidden();
+  // Closing the inspector gives the page its own CSS back.
+  await expect(save).toHaveCSS("padding-left", "12px");
+});
+
 test("Esc cancels the editor and leaves annotation mode", async ({ context, sw }) => {
   const page = await open(context, sw);
   await page.locator("[data-testid=save]").click();
