@@ -112,6 +112,8 @@ function escape(): boolean {
 function onKeydown(event: KeyboardEvent) {
   // Page scripts can dispatch keydown on window; only real keys drive the overlay.
   if (!event.isTrusted || hidden.value) return;
+  // A field that handles its own keys (the inspector's value editor): Esc there must not close the note.
+  if (event.composedPath().some((node) => node instanceof HTMLElement && node.hasAttribute("data-ua-keys"))) return;
   if (event.key === "Escape") {
     if (escape()) {
       event.preventDefault();
