@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import type { OverlayAction, Shortcuts } from "../../../lib/messages";
 import type { OverlayState } from "../../../lib/overlay-state";
 import type { Prefs } from "../../../lib/prefs";
@@ -42,6 +42,12 @@ const MARGIN = 16;
 const panel = ref<HTMLElement | null>(null);
 const dragOffset = ref<{ x: number; y: number } | null>(null);
 const livePosition = ref<{ x: number; y: number } | null>(null);
+// window.innerWidth is not reactive: without this, a position saved on desktop stays off-screen
+// after the viewport shrinks (DevTools device mode, narrow window).
+const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
+const onResize = () => (viewport.value = { width: window.innerWidth, height: window.innerHeight });
+onMounted(() => window.addEventListener("resize", onResize, { passive: true }));
+onBeforeUnmount(() => window.removeEventListener("resize", onResize));
 
 const openCount = computed(() => props.state.annotations.filter((item) => item.status === "pending" || item.status === "acknowledged").length);
 
@@ -50,8 +56,9 @@ const style = computed(() => {
   if (!position) return { right: `${MARGIN}px`, bottom: `${MARGIN}px` };
   const width = panel.value?.offsetWidth ?? 200;
   const height = panel.value?.offsetHeight ?? 40;
-  const x = Math.min(Math.max(position.x, 0), window.innerWidth - width);
-  const y = Math.min(Math.max(position.y, 0), window.innerHeight - height);
+  // Clamp to the viewport last, then to 0, so a panel wider than the viewport stays reachable.
+  const x = Math.max(Math.min(position.x, viewport.value.width - width), 0);
+  const y = Math.max(Math.min(position.y, viewport.value.height - height), 0);
   return { left: `${x}px`, top: `${y}px` };
 });
 
