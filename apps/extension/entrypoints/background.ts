@@ -28,7 +28,7 @@ import {
 
 const FIREFOX = import.meta.env.FIREFOX;
 /** Daemon API level this build needs (packages/server/src/version.ts); 5 brings Live session mode. */
-const SERVER_API_LEVEL = 5;
+const SERVER_API_LEVEL = 6;
 
 const RESOLVER_FILE = "/content-scripts/resolver.js";
 const OVERLAY_FILE = "/content-scripts/overlay.js";

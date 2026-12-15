@@ -22,6 +22,8 @@ function similarSize(live: DOMRect, stored: Rect): boolean {
  */
 export function placeAnnotation(annotation: Annotation): Placement {
   if (annotation.kind === "area" && annotation.area) return { rect: annotation.area, attached: false };
+  // No element: a row of markers at the top left of the document, one slot per number so they do not overlap.
+  if (annotation.kind === "page") return { rect: { x: 8 + ((annotation.number - 1) % 20) * 28, y: 8, width: 0, height: 0 }, attached: true };
   const target = annotation.targets[0];
   if (!target) return { rect: { x: 0, y: 0, width: 0, height: 0 }, attached: false };
   const element = querySelectorDeep(target.selector);

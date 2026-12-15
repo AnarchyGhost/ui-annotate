@@ -6,6 +6,7 @@ import {
   formatAnnotationSummary,
   projectRelativePath,
   type Annotation,
+  type PageError,
   type SourceInfo,
 } from "@ui-annotate/protocol";
 import { z } from "zod";
@@ -47,6 +48,12 @@ function normalizeSource(source: SourceInfo, root: string | null): SourceInfo {
   };
 }
 
+/** Same rule for the place of a page error; a place outside the project is dropped. */
+function normalizeErrorPlace(error: PageError, root: string | null): PageError {
+  const file = error.file ? projectRelativePath(error.file, root) : null;
+  return file ? { ...error, file } : { ...error, file: null, line: null, column: null };
+}
+
 /** Rewrites source paths relative to the project root, so the agent can open them directly. */
 export async function presentAnnotations(api: AnnotationApi, annotations: Annotation[], cwd: string | null): Promise<Annotation[]> {
   const roots = new Map<string, string | null>();
@@ -57,7 +64,11 @@ export async function presentAnnotations(api: AnnotationApi, annotations: Annota
       roots.set(annotation.sessionId, session?.projectRoot ?? cwd);
     }
     const root = roots.get(annotation.sessionId) ?? null;
-    result.push({ ...annotation, targets: annotation.targets.map((target) => ({ ...target, source: normalizeSource(target.source, root) })) });
+    result.push({
+      ...annotation,
+      targets: annotation.targets.map((target) => ({ ...target, source: normalizeSource(target.source, root) })),
+      pageErrors: annotation.pageErrors.map((error) => normalizeErrorPlace(error, root)),
+    });
   }
   return result;
 }

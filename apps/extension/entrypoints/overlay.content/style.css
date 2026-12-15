@@ -414,3 +414,85 @@
   margin: 0 0 8px;
   white-space: pre-wrap;
 }
+
+/* ---------- page errors ---------- */
+.ua-error-badge,
+.ua-error-badge:hover {
+  background: var(--ua-danger);
+  color: #fff;
+  font-size: 12px;
+}
+
+.ua-error-badge:hover {
+  filter: brightness(1.08);
+}
+
+.ua-errors {
+  margin-top: 8px;
+  color: var(--ua-fg-soft);
+  font-size: 12px;
+}
+
+.ua-errors__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ua-errors__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ua-errors__head .ua-hint {
+  margin-right: 0;
+  margin-left: auto;
+}
+
+.ua-errors__expand {
+  min-width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+.ua-errors__list {
+  max-height: 160px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--ua-border);
+}
+
+.ua-errors__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--ua-border);
+}
+
+/* Read-only list of the card: no checkbox column. */
+li.ua-errors__item {
+  grid-template-columns: 1fr;
+}
+
+.ua-errors__item input {
+  grid-row: span 2;
+  margin: 2px 0 0;
+}
+
+.ua-errors__title {
+  overflow: hidden;
+  color: var(--ua-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ua-errors__place {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}

@@ -17,6 +17,9 @@ export const LIMITS = {
   url: 2000,
   title: 300,
   reason: 500,
+  /** Page errors (JS errors, console.error, failed requests) kept by the page and attached to one annotation. */
+  pageErrors: 20,
+  pageErrorMessage: 500,
   /** Live Claude Code sessions the daemon keeps track of; beyond it a channel gets a plain event stream. */
   liveClients: 32,
 } as const;

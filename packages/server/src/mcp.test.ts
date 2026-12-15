@@ -102,6 +102,30 @@ describe("stdio MCP proxy (built CLI)", () => {
     expect(pending).toContain("source note: outside-project");
   });
 
+  it("delivers a page annotation with its errors, paths relative to the project", async () => {
+    const session = (await (await t.call("/sessions", { method: "POST", json: { url: "http://localhost:5173/y", title: "", projectRoot: "/work/app" } })).json()) as {
+      id: string;
+    };
+    const created = await t.call(`/sessions/${session.id}/annotations`, {
+      method: "POST",
+      json: {
+        ...annotationInput(),
+        kind: "page",
+        targets: [],
+        pageErrors: [
+          { kind: "error", message: "TypeError: boom", file: "http://localhost:5173/src/App.tsx", line: 4, column: 2, time: 1 },
+          { kind: "console", message: "leak", file: "/home/u/.ssh/id_rsa", line: 1, time: 1 },
+        ],
+      },
+    });
+    expect(created.status).toBe(200);
+    const pending = textOf(await client.callTool({ name: "get_pending", arguments: { sessionId: session.id } }));
+    expect(pending).toContain("`whole page`");
+    expect(pending).toContain("- uncaught error: TypeError: boom at `src/App.tsx:4:2`");
+    expect(pending).toContain("- console.error: leak");
+    expect(pending).not.toContain("id_rsa");
+  });
+
   it("link_page ties a page to the repository of the agent's working directory", async () => {
     // The stdio client runs in the test process cwd: this repository (packages/server).
     const repoRoot = new URL("../../..", import.meta.url).pathname.replace(/\/$/, "");
@@ -146,7 +170,7 @@ describe("outdated daemon", () => {
       await client.connect(new StdioClientTransport({ command: process.execPath, args: [CLI, "mcp"], env, stderr: "pipe" }));
       await oldExited;
       const health = (await (await fetch(`http://127.0.0.1:${port}/health`)).json()) as { api: number; pid: number };
-      expect(health.api).toBe(5);
+      expect(health.api).toBe(6);
       expect(health.pid).not.toBe(old.pid);
       expect((await client.listTools()).tools).toHaveLength(TOOLS.length);
     } finally {

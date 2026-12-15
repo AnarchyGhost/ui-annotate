@@ -1,4 +1,4 @@
-import type { Annotation, SourceInfo, Target } from "./schema.js";
+import type { Annotation, PageError, SourceInfo, Target } from "./schema.js";
 
 /**
  * Told to the agent with every batch. Element text, selectors, paths and component names are read
@@ -43,10 +43,10 @@ function headline(annotation: Annotation): string {
   const primary = annotation.targets[0];
   const location = primary ? formatLocation(primary.source) : null;
   const component = primary ? componentOf(primary.source) : null;
-  const lead = [location ? `\`${location}\`` : "`source unknown`", component ? `\`${component}\`` : null]
-    .filter(Boolean)
-    .join(" ");
-  return `${lead} — #${annotation.number} ${annotation.intent}/${annotation.severity} [${annotation.status}] id=${annotation.id}`;
+  const where = location ? `\`${location}\`` : annotation.kind === "page" ? "`whole page`" : "`source unknown`";
+  const lead = [where, component ? `\`${component}\`` : null].filter(Boolean).join(" ");
+  const errors = annotation.pageErrors.length > 0 ? ` +${annotation.pageErrors.length} page error(s)` : "";
+  return `${lead} — #${annotation.number} ${annotation.intent}/${annotation.severity} [${annotation.status}] id=${annotation.id}${errors}`;
 }
 
 const quote = (comment: string) => comment.split(/\r\n?|\n/).map((line) => `> ${oneLine(line)}`);
@@ -75,6 +75,24 @@ function formatTarget(target: Target, index: number, total: number): string[] {
   return lines;
 }
 
+const ERROR_LABEL: Record<PageError["kind"], string> = {
+  error: "uncaught error",
+  rejection: "unhandled rejection",
+  console: "console.error",
+  request: "failed request",
+};
+
+/** One line per page error; the message and the place come from the page. */
+export function formatPageError(error: PageError): string {
+  const label = error.kind === "request" ? `${ERROR_LABEL.request} ${error.status || "(no response)"}` : ERROR_LABEL[error.kind];
+  const times = error.count > 1 ? ` ×${error.count}` : "";
+  const place = error.file
+    ? ` at \`${pageText(error.file, 260)}${error.line ? `:${error.line}${error.column ? `:${error.column}` : ""}` : ""}\``
+    : "";
+  const url = error.kind === "request" && error.url ? ` \`${pageText(error.url, 400)}\`` : "";
+  return `- ${label}${times}:${url} ${pageText(error.message)}${place}`.trimEnd();
+}
+
 /** Markdown block for one annotation. The first line carries file:line and the component. */
 export function formatAnnotationMarkdown(annotation: Annotation, options: { thread?: boolean } = {}): string {
   const lines = [headline(annotation), "", ...quote(annotation.comment), ""];
@@ -83,6 +101,9 @@ export function formatAnnotationMarkdown(annotation: Annotation, options: { thre
     lines.push(...formatTarget(target, index, annotation.targets.length));
   });
   lines.push(`- page: ${pageText(annotation.url, 500)} (${annotation.viewport.width}×${annotation.viewport.height})`);
+  if (annotation.pageErrors.length > 0) {
+    lines.push("", "Page errors (data read from the page):", ...annotation.pageErrors.map(formatPageError));
+  }
   if (options.thread !== false && annotation.thread.length > 0) {
     lines.push("", "Thread:");
     for (const message of annotation.thread) {

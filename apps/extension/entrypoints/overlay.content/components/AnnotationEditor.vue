@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
-import type { Draft } from "../../../lib/overlay-state";
+import type { Draft, DraftError } from "../../../lib/overlay-state";
+import { errorPlace, errorSummary, errorTitle, sinceLabel } from "../../../lib/page-errors";
 import { panelPosition } from "../../../lib/panel-position";
 import { trusted } from "../../../lib/trusted";
 
-const props = defineProps<{ draft: Draft }>();
+const props = defineProps<{ draft: Draft; errorsSince: number | null }>();
 const emit = defineEmits<{ save: []; cancel: [] }>();
 
 const textarea = ref<HTMLTextAreaElement | null>(null);
@@ -20,6 +21,16 @@ const onSelect = (key: "intent" | "severity") =>
     else props.draft.severity = value as Draft["severity"];
   });
 const onIntent = onSelect("intent");
+
+const errorsExpanded = ref(false);
+const selectedErrors = computed(() => props.draft.errors.filter((item) => item.selected).length);
+const errorsLabel = computed(() => errorSummary(props.draft.errors.map((item) => item.entry)));
+const toggleAllErrors = trusted(() => {
+  const select = selectedErrors.value < props.draft.errors.length;
+  for (const item of props.draft.errors) item.selected = select;
+});
+const toggleError = (item: DraftError) => trusted(() => (item.selected = !item.selected));
+const toggleErrorsExpanded = trusted(() => (errorsExpanded.value = !errorsExpanded.value));
 const onSeverity = onSelect("severity");
 
 onMounted(() => void nextTick(() => textarea.value?.focus()));
@@ -67,6 +78,42 @@ function onKeydown(event: KeyboardEvent) {
       @input="onInput"
       @keydown="onKeydown"
     />
+    <div v-if="draft.errors.length" class="ua-errors" data-testid="ua-editor-errors">
+      <div class="ua-errors__head">
+        <label class="ua-errors__label">
+          <input
+            type="checkbox"
+            :checked="selectedErrors === draft.errors.length"
+            :indeterminate="selectedErrors > 0 && selectedErrors < draft.errors.length"
+            data-testid="ua-errors-attach"
+            @change="toggleAllErrors"
+          />
+          Attach {{ errorsLabel }}
+        </label>
+        <span class="ua-hint">{{ sinceLabel(errorsSince) }}</span>
+        <button
+          class="ua-button ua-errors__expand"
+          :aria-expanded="errorsExpanded"
+          aria-label="Show the errors"
+          data-testid="ua-errors-expand"
+          @click="toggleErrorsExpanded"
+        >
+          {{ errorsExpanded ? "▾" : "▸" }}
+        </button>
+      </div>
+      <ul v-if="errorsExpanded" class="ua-errors__list" data-testid="ua-errors-list">
+        <li v-for="item in draft.errors" :key="item.entry.id">
+          <label class="ua-errors__item">
+            <input type="checkbox" :checked="item.selected" @change="toggleError(item)($event)" />
+            <span class="ua-errors__title" :title="item.entry.message">{{ errorTitle(item.entry) }}</span>
+            <span class="ua-errors__place">
+              {{ errorPlace(item.entry) }}<template v-if="item.entry.count > 1"> ×{{ item.entry.count }}</template>
+              <template v-if="!item.firstParty"> · other origin</template>
+            </span>
+          </label>
+        </li>
+      </ul>
+    </div>
     <div v-if="draft.error" class="ua-error" data-testid="ua-editor-error">{{ draft.error }}</div>
     <div class="ua-actions">
       <span class="ua-hint">Enter to save · Shift+Enter newline</span>

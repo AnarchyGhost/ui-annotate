@@ -76,6 +76,33 @@ export const Target = z.object({
 });
 export type Target = z.infer<typeof Target>;
 
+/**
+ * One error seen by the page: uncaught error, unhandled rejection, console.error, or a request that
+ * failed (4xx, 5xx, network). Collected in the page itself, so every field is page data.
+ */
+export const PageError = z.object({
+  kind: z.enum(["error", "rejection", "console", "request"]),
+  message: text(LIMITS.pageErrorMessage),
+  /** Script or request URL, query and fragment removed. */
+  url: nullableText(LIMITS.url),
+  /** HTTP status of a request; 0 when the request failed without a response. */
+  status: int.min(0).max(999).nullable().default(null),
+  /** Original location from the source map, or the generated one when there is no map. */
+  file: nullableText(LIMITS.filePath),
+  line: int.positive().nullable().default(null),
+  column: int.positive().nullable().default(null),
+  /** Occurrences since the page loaded (same kind, message and place). */
+  count: int.positive().default(1),
+  /** Epoch milliseconds of the last occurrence. */
+  time: z.number().finite(),
+});
+export type PageError = z.infer<typeof PageError>;
+
+const pageErrorList = z
+  .array(PageError)
+  .transform((errors) => errors.slice(0, LIMITS.pageErrors))
+  .default([]);
+
 export const AnnotationStatus = z.enum(["pending", "acknowledged", "resolved", "dismissed"]);
 export type AnnotationStatus = z.infer<typeof AnnotationStatus>;
 
@@ -85,7 +112,8 @@ export type Intent = z.infer<typeof Intent>;
 export const Severity = z.enum(["blocking", "important", "minor"]);
 export type Severity = z.infer<typeof Severity>;
 
-export const AnnotationKind = z.enum(["element", "text", "multi", "area"]);
+/** `page`: the whole page, no element targeted (page errors, slowness, tab title). */
+export const AnnotationKind = z.enum(["element", "text", "multi", "area", "page"]);
 export type AnnotationKind = z.infer<typeof AnnotationKind>;
 
 export const ThreadRole = z.enum(["user", "agent"]);
@@ -155,14 +183,19 @@ export const AnnotationInput = z.object({
   comment: z.string().min(1).max(LIMITS.comment),
   intent: Intent.default("fix"),
   severity: Severity.default("important"),
-  targets: z.array(Target).min(1).max(LIMITS.targets),
+  /** Empty for a `page` annotation, at least one element otherwise. */
+  targets: z.array(Target).max(LIMITS.targets),
   selectedText: nullableText(LIMITS.selectedText),
   area: Rect.nullable().default(null),
   url: text(LIMITS.url),
   viewport: Viewport,
+  pageErrors: pageErrorList,
   delivery: Delivery.nullable().default(null),
   /** API level 4 form of `delivery: { mode: "background" }`, still sent by older extensions. */
   dispatch: Dispatch.nullable().default(null),
+}).refine((input) => (input.kind === "page") === (input.targets.length === 0), {
+  message: "A page annotation has no targets; other kinds have at least one",
+  path: ["targets"],
 });
 export type AnnotationInput = z.input<typeof AnnotationInput>;
 export type ParsedAnnotationInput = z.infer<typeof AnnotationInput>;
@@ -198,6 +231,8 @@ export const Annotation = z.object({
   area: Rect.nullable(),
   url: z.string(),
   viewport: Viewport,
+  /** Absent before API level 6. */
+  pageErrors: z.array(PageError).default([]),
   /** Absent in events of a daemon older than API level 5. */
   delivery: Delivery.default(DELIVERY_OFF),
   resolvedBy: ThreadRole.nullable(),

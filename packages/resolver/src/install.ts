@@ -5,6 +5,7 @@
  * It only reads framework internals; extension APIs do not exist in this world.
  */
 import { BRIDGE } from "@ui-annotate/protocol/constants";
+import { installErrorCollector } from "./errors.js";
 import { resolveElement } from "./resolve.js";
 
 const INSTALLED_FLAG = "__uiAnnotateResolverInstalled";
@@ -46,6 +47,7 @@ async function handleRequest(event: Event): Promise<void> {
 export function installResolver(): void {
   if (Reflect.get(window, INSTALLED_FLAG)) return;
   Reflect.set(window, INSTALLED_FLAG, true);
+  installErrorCollector();
   // moduleUrlForFile reads resource timing; the default buffer of 250 entries is full in large dev apps.
   performance.setResourceTimingBufferSize?.(5000);
   document.addEventListener(BRIDGE.requestEvent, (event) => void handleRequest(event));

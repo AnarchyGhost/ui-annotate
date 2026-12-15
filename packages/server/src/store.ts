@@ -73,11 +73,11 @@ interface ThreadRow {
 
 type AnnotationData = Pick<
   Annotation,
-  "kind" | "comment" | "intent" | "severity" | "targets" | "selectedText" | "area" | "url" | "viewport" | "delivery"
+  "kind" | "comment" | "intent" | "severity" | "targets" | "selectedText" | "area" | "url" | "viewport" | "pageErrors" | "delivery"
 >;
 
-/** Rows written before API level 5 have no `delivery`. */
-type StoredData = Omit<AnnotationData, "delivery"> & Partial<Pick<AnnotationData, "delivery">>;
+/** Rows written before API level 5 have no `delivery`, before API level 6 no `pageErrors`. */
+type StoredData = Omit<AnnotationData, "delivery" | "pageErrors"> & Partial<Pick<AnnotationData, "delivery" | "pageErrors">>;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS sessions (
@@ -214,6 +214,7 @@ export class Store extends EventEmitter<{ event: [ServerEvent] }> {
       area: input.area,
       url: input.url,
       viewport: input.viewport,
+      pageErrors: input.pageErrors,
       delivery,
     };
     // Number and insert in one transaction: two daemons on one file must not hand out the same number.
@@ -352,7 +353,7 @@ export class Store extends EventEmitter<{ event: [ServerEvent] }> {
   }
 
   private hydrate(row: AnnotationRow): Annotation {
-    const { delivery = DELIVERY_OFF, ...data } = JSON.parse(row.data) as StoredData;
+    const { delivery = DELIVERY_OFF, pageErrors = [], ...data } = JSON.parse(row.data) as StoredData;
     const thread = (
       this.db.prepare("SELECT * FROM thread WHERE annotation_id = ? ORDER BY created_at, rowid").all(row.id) as unknown as ThreadRow[]
     ).map(
@@ -370,6 +371,7 @@ export class Store extends EventEmitter<{ event: [ServerEvent] }> {
       number: Number(row.number),
       status: row.status,
       ...data,
+      pageErrors,
       delivery,
       resolvedBy: row.resolved_by,
       createdAt: row.created_at,

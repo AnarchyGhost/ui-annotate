@@ -1,7 +1,8 @@
 import { LIMITS, type Rect } from "@ui-annotate/protocol";
 import { isTextLike } from "./dom-context";
 
-export type PickKind = "element" | "text" | "multi" | "area";
+/** `page` never comes from the picker: the error badge opens it, with no element. */
+export type PickKind = "element" | "text" | "multi" | "area" | "page";
 
 export interface Pick {
   kind: PickKind;

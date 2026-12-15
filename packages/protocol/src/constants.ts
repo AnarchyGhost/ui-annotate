@@ -10,4 +10,11 @@ export const BRIDGE = {
   readyEvent: "ui-annotate:resolver-ready",
   pingEvent: "ui-annotate:resolver-ping",
   targetAttribute: "data-ui-annotate-target",
+  /** Page errors: the overlay asks for the list; the page announces a new entry without detail. */
+  errorsRequestEvent: "ui-annotate:errors-request",
+  errorsResponseEvent: "ui-annotate:errors-response",
+  errorsChangedEvent: "ui-annotate:errors-changed",
 } as const;
+
+/** zod-free too, for the MAIN-world bundle. */
+export { LIMITS } from "./limits.js";
