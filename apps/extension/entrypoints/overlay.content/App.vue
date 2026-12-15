@@ -13,6 +13,8 @@ import { documentRect } from "../../lib/dom-context";
 import { Picker } from "../../lib/picker";
 import type { OverlayAction, Shortcuts } from "../../lib/messages";
 import { loadPrefs, savePrefs, type Prefs } from "../../lib/prefs";
+import { originSettings, type Settings } from "../../lib/settings";
+import { browser } from "wxt/browser";
 import AnnotationCard from "./components/AnnotationCard.vue";
 import AnnotationEditor from "./components/AnnotationEditor.vue";
 import HighlightLayer from "./components/HighlightLayer.vue";
@@ -36,6 +38,7 @@ const theme = computed(() => (prefs.value.theme === "auto" ? (prefersDark.value 
 const hideResolved = computed(() => state.origin?.hideResolved ?? false);
 
 const picker = new Picker(props.host, {
+  touchDoubleTap: () => state.origin?.touchDoubleTap ?? true,
   onHover(element) {
     hoverElement.value = element;
     state.hoverRect = element ? documentRect(element) : null;
@@ -173,7 +176,14 @@ async function refreshSession() {
   subscribedId = id;
 }
 
+// Popup switches change the stored settings while the page stays open; follow them live.
+function onStorageChanged(changes: Record<string, { newValue?: unknown }>, area: string) {
+  const next = changes.settings?.newValue as Settings | undefined;
+  if (area === "local" && next && state.origin) state.origin = originSettings(next, location.origin);
+}
+
 onMounted(async () => {
+  browser.storage.onChanged.addListener(onStorageChanged);
   window.addEventListener("keydown", onKeydown, { capture: true });
   window.addEventListener("scroll", scheduleLayout, { capture: true, passive: true });
   window.addEventListener("resize", scheduleLayout, { passive: true });
@@ -217,6 +227,7 @@ const navigationTimer = setInterval(() => {
 }, 500);
 
 onBeforeUnmount(() => {
+  browser.storage.onChanged.removeListener(onStorageChanged);
   picker.stop();
   unsubscribe?.();
   mutations.disconnect();

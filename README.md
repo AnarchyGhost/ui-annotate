@@ -251,6 +251,7 @@ Rebind them in the browser: *Change shortcuts* in the popup opens the shortcut s
 | Several elements | Ctrl/Cmd+click each, then Enter |
 | Text | select it with the mouse |
 | Area | drag on a non-text area |
+| Element on touch (device mode) | tap to highlight, tap again to annotate; *Double tap on touch* in the popup turns it off |
 | Save / newline / cancel | Enter / Shift+Enter / Esc |
 
 Markers follow their element and fall back to the stored position with a dashed border when it is
