@@ -67,7 +67,8 @@ pnpm build          # extension → apps/extension/.output/{chrome-mv3,firefox-m
 **2. Load the extension**
 
 - **Chrome**: `chrome://extensions` → Developer mode → *Load unpacked* →
-  `apps/extension/.output/chrome-mv3`.
+  `apps/extension/.output/chrome-mv3`. Chrome lists the `debugger` permission among the extension's
+  permissions: it serves the device emulation only (see [Using the overlay](#using-the-overlay)), and Chrome cannot make it optional.
 - **Firefox**: `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* →
   `apps/extension/.output/firefox-mv3/manifest.json`. A temporary add-on is removed when Firefox
   restarts; Firefox Developer Edition, Nightly and forks such as Zen keep an unsigned build installed
@@ -258,8 +259,18 @@ Mobile (iPhone 14, 390×844): hovering it (or a tap on touch) opens a menu of th
 It emulates the device as DevTools' device mode does: viewport, pixel ratio, touch and a mobile
 user agent, through `chrome.debugger`. The device width is kept; the height is capped to the tab,
 so the page scrolls and the toolbar stays visible. A second button switches portrait and landscape; the popup
-offers the same choice. Chrome shows its debugging bar meanwhile; closing it goes back to Desktop.
-Annotations record the viewport, so the agent knows which breakpoint the feedback is about.
+offers the same choice. Annotations record the viewport, so the agent knows which breakpoint the
+feedback is about.
+
+Device emulation attaches Chrome's debugger to the tab, as DevTools does:
+
+- Chrome shows a "ui-annotate started debugging this browser" bar from the first switch to Tablet or
+  Mobile. Back on Desktop the bar stays, so the next switch is instant and the page keeps its height;
+  its *Cancel* button ends debugging and the toolbar goes back to Desktop.
+- The extension sends only `Emulation.*` commands (screen size, touch, user agent) to the tab the
+  request comes from. It does not read the page, the network or cookies through the debugger.
+- One debugger per tab: with DevTools open on the tab, or another extension debugging it (browser
+  automation tools, for instance), the switch fails; close the other one, or use another tab.
 
 Markers follow their element and fall back to the stored position with a dashed border when it is
 gone. *Load on every visit* in the popup injects the overlay at page load; origins other than
@@ -295,6 +306,10 @@ The daemon listens on `127.0.0.1` only and checks every request:
 that pairs (`pnpm exec ui-annotate unpair` resets it). Overlay inputs accept only trusted user events,
 so page scripts cannot write annotations. Page-derived text reaches the agent flattened and marked as
 data, and source paths outside the project root are dropped.
+
+The extension talks only to that daemon. In Chrome it holds the `debugger` permission for device
+emulation: it attaches to a tab only when the user picks Tablet or Mobile there, sends only
+`Emulation.*` commands, and a page's overlay can only emulate its own tab.
 
 ## Demo
 
