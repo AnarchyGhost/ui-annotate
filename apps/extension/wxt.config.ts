@@ -22,7 +22,8 @@ export default defineConfig({
     // four suggested keys.
     commands: {
       "toggle-overlay": {
-        suggested_key: { default: "Ctrl+Shift+F", mac: "Command+Shift+F" },
+        // Not Command+Shift+F on macOS: Chrome keeps it for itself and leaves the command unbound.
+        suggested_key: { default: "Ctrl+Shift+F", mac: "MacCtrl+Shift+F" },
         description: "Show or hide ui-annotate on the page",
       },
       "toggle-annotate": {

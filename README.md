@@ -91,7 +91,7 @@ cd /path/to/your/app && /path/to/ui-annotate/node_modules/.bin/ui-annotate init 
 `PATH`. The daemon starts by itself with the first MCP connection; `pnpm exec ui-annotate serve` runs
 it by hand.
 
-**4. Annotate.** Open your dev app, click the extension icon (or press `Ctrl/Cmd+Shift+F`), turn on
+**4. Annotate.** Open your dev app, click the extension icon (or press `Ctrl+Shift+F`, `Control+Shift+F` on macOS), turn on
 annotation mode (`Ctrl/Cmd+Shift+1`), click an element and type the note. Enter saves.
 
 **5. Let the agent work.** Ask it to "handle the UI feedback", or simply keep working: the hooks
@@ -238,7 +238,7 @@ become a root. The popup shows what was detected and how.
 
 | Action | Default shortcut |
 |---|---|
-| Show / hide everything on the page | `Ctrl/Cmd+Shift+F` |
+| Show / hide everything on the page | `Ctrl+Shift+F` (macOS: `Control+Shift+F`) |
 | Annotation mode on/off | `Ctrl/Cmd+Shift+1` |
 | Markers on/off | `Ctrl/Cmd+Shift+2` |
 | Resolved and dismissed annotations on/off | `Ctrl/Cmd+Shift+3` |

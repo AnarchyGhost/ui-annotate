@@ -39,10 +39,12 @@ test("connected: shows the overlay without annotation mode, counts, shortcuts an
   await expect(page.getByTestId("ua-annotate")).toHaveAttribute("aria-pressed", "false");
   expect(await sw.evaluate(async () => ((await chrome.storage.local.get("settings")).settings as { token: string }).token)).toBe(token());
 
-  await expect(popup.getByTestId("popup-shortcut-overlay")).toHaveText("Ctrl+Shift+F");
-  await expect(popup.getByTestId("popup-shortcut-annotate")).toHaveText("Ctrl+Shift+1");
-  await expect(popup.getByTestId("popup-shortcut-markers")).toHaveText("Ctrl+Shift+2");
-  await expect(popup.getByTestId("popup-shortcut-resolved")).toHaveText("Ctrl+Shift+3");
+  // Chrome names the keys of the suggested_key for the platform: mac, or default elsewhere.
+  const mac = process.platform === "darwin";
+  await expect(popup.getByTestId("popup-shortcut-overlay")).toHaveText(mac ? "⌃⇧F" : "Ctrl+Shift+F");
+  await expect(popup.getByTestId("popup-shortcut-annotate")).toHaveText(mac ? "⇧⌘1" : "Ctrl+Shift+1");
+  await expect(popup.getByTestId("popup-shortcut-markers")).toHaveText(mac ? "⇧⌘2" : "Ctrl+Shift+2");
+  await expect(popup.getByTestId("popup-shortcut-resolved")).toHaveText(mac ? "⇧⌘3" : "Ctrl+Shift+3");
   await expect(popup.locator(".versions")).toHaveText(/server v0\.1\.0 · extension v\d+\.\d+\.\d+/);
 
   await page.bringToFront();
