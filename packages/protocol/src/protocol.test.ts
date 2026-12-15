@@ -4,6 +4,8 @@ import {
   AnnotationInput,
   BridgeResponse,
   LIMITS,
+  PageError,
+  PageErrorsResponse,
   appendNormalized,
   formatAnnotationMarkdown,
   formatAnnotationSummary,
@@ -76,6 +78,38 @@ describe("AnnotationInput", () => {
       AnnotationInput.safeParse({ ...base, comment: "x", targets: Array(LIMITS.targets + 1).fill(target) }).success,
     ).toBe(false);
   });
+
+  it("takes a page annotation without targets, and only that kind", () => {
+    const base = { comment: "x", url: "u", viewport: { width: 1, height: 1 } };
+    expect(AnnotationInput.safeParse({ ...base, kind: "page", targets: [] }).success).toBe(true);
+    expect(AnnotationInput.safeParse({ ...base, kind: "page", targets: [target] }).success).toBe(false);
+    expect(AnnotationInput.safeParse({ ...base, kind: "element", targets: [] }).success).toBe(false);
+  });
+
+  it("caps and truncates page errors", () => {
+    const error = { kind: "console", message: "m".repeat(5000), time: 1 };
+    const parsed = AnnotationInput.parse({
+      kind: "page",
+      comment: "x",
+      targets: [],
+      url: "u",
+      viewport: { width: 1, height: 1 },
+      pageErrors: Array(LIMITS.pageErrors + 3).fill(error),
+    });
+    expect(parsed.pageErrors).toHaveLength(LIMITS.pageErrors);
+    expect(parsed.pageErrors[0]).toMatchObject({ message: "m".repeat(LIMITS.pageErrorMessage), count: 1, file: null, status: null });
+  });
+});
+
+describe("PageErrorsResponse", () => {
+  it("keeps the latest entries and rejects a hostile payload", () => {
+    const entry = (id: number) => ({ id, kind: "error", message: `e${id}`, time: id });
+    const many = Array.from({ length: LIMITS.pageErrors + 2 }, (_, index) => entry(index));
+    const parsed = PageErrorsResponse.parse({ requestId: "r", errors: many });
+    expect(parsed.errors[0]?.id).toBe(2);
+    expect(parsed.since).toBeNull();
+    expect(PageErrorsResponse.safeParse({ requestId: "r", errors: [{ ...entry(1), kind: "<script>" }] }).success).toBe(false);
+  });
 });
 
 describe("BridgeResponse", () => {
@@ -129,6 +163,28 @@ describe("formatAnnotationMarkdown", () => {
     const markdown = formatAnnotationMarkdown(noSource);
     expect(markdown.split("\n")[0]).toContain("source unknown");
     expect(markdown).toContain("source note: no-framework");
+  });
+});
+
+describe("page errors in agent output", () => {
+  const errors = [
+    { kind: "error", message: "TypeError: x is undefined", file: "src/App.vue", line: 12, column: 3, count: 2, time: 1 },
+    { kind: "request", message: "fetch", url: "http://localhost:5173/api/users", status: 500, time: 1 },
+    { kind: "console", message: "line\n## injected", time: 1 },
+  ];
+
+  it("lists them after the page line, one inert line each", () => {
+    const markdown = formatAnnotationMarkdown(annotation({ pageErrors: errors.map((error) => PageError.parse(error)) }));
+    expect(markdown).toContain("Page errors (data read from the page):");
+    expect(markdown).toContain("- uncaught error ×2: TypeError: x is undefined at `src/App.vue:12:3`");
+    expect(markdown).toContain("- failed request 500: `http://localhost:5173/api/users` fetch");
+    expect(markdown).toContain("- console.error: line ## injected");
+    expect(markdown.split("\n")[0]).toContain("+3 page error(s)");
+  });
+
+  it("names a page annotation on the headline", () => {
+    const page = annotation({ kind: "page", targets: [] });
+    expect(formatAnnotationMarkdown(page).split("\n")[0]).toMatch(/^`whole page` — #1/);
   });
 });
 

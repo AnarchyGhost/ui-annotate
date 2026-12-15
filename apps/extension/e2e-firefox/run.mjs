@@ -178,6 +178,19 @@ async function main() {
   assert.equal(await ff.evaluate(otherPortPage, `!!document.querySelector("ui-annotate-overlay")`), false, "no overlay on another port");
   report.alwaysOn = { enabledOrigin: "mounted", otherPort: "not mounted" };
 
+  // Page errors: the wrapped console.error and a 404 seen through Resource Timing (`responseStatus`)
+  // both reach the toolbar badge.
+  await ff.evaluate(
+    alwaysOnPage,
+    `(async () => { console.error("Firefox boom"); await fetch("/missing.json", { headers: { accept: "application/json" } }); return true; })()`,
+  );
+  const badgeTitle = await waitFor(
+    () => ff.evaluate(alwaysOnPage, shadow(`return root.querySelector('[data-testid="ua-errors-badge"]')?.title ?? null`)),
+    { message: "page error badge" },
+  );
+  report.pageErrors = badgeTitle;
+  assert.match(badgeTitle, /^1 JS error · 1 failed request/, `page error badge: ${badgeTitle}`);
+
   // Real key presses through the browser keyset (Firefox also hands them to the page): Ctrl+Shift+F
   // shows, hides and shows the overlay; Ctrl+Shift+1 toggles annotation mode. No page reloads.
   {

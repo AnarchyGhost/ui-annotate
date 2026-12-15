@@ -3,6 +3,7 @@ import { formatLocation, type AnnotationStatus } from "@ui-annotate/protocol";
 import { computed, ref, watch } from "vue";
 import { send } from "../../../lib/messaging";
 import { removeAnnotation, upsertAnnotation, type OverlayState } from "../../../lib/overlay-state";
+import { errorPlace, errorTitle } from "../../../lib/page-errors";
 import { panelPosition } from "../../../lib/panel-position";
 import { placeAnnotation } from "../../../lib/placement";
 import { trusted } from "../../../lib/trusted";
@@ -140,6 +141,12 @@ function onReplyKeydown(event: KeyboardEvent) {
       </div>
     </template>
     <p v-else class="ua-comment" data-testid="ua-card-comment">{{ annotation.comment }}</p>
+    <ul v-if="annotation.pageErrors.length" class="ua-errors__list ua-errors" data-testid="ua-card-errors" aria-label="Attached page errors">
+      <li v-for="(error, index) in annotation.pageErrors" :key="index" class="ua-errors__item">
+        <span class="ua-errors__title" :title="error.message">{{ errorTitle(error) }}</span>
+        <span class="ua-errors__place">{{ errorPlace(error) }}<template v-if="error.count > 1"> ×{{ error.count }}</template></span>
+      </li>
+    </ul>
 
     <ul v-if="annotation.thread.length" class="ua-thread" data-testid="ua-thread">
       <li

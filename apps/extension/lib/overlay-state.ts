@@ -1,8 +1,19 @@
-import { LIMITS, type Annotation, type AnnotationInput, type Intent, type Rect, type Session, type Severity, type Target } from "@ui-annotate/protocol";
+import {
+  LIMITS,
+  type Annotation,
+  type AnnotationInput,
+  type Intent,
+  type PageErrorEntry,
+  type Rect,
+  type Session,
+  type Severity,
+  type Target,
+} from "@ui-annotate/protocol";
 import { reactive } from "vue";
 import { browser } from "wxt/browser";
-import { pingResolver, requestSource } from "./bridge";
+import { pingResolver, requestPageErrors, requestSource } from "./bridge";
 import { buildDomContext, describeElement, documentRect } from "./dom-context";
+import { isFirstParty } from "./page-errors";
 import { EVENTS_PORT, type PortToBackground, type PortToOverlay } from "./messages";
 import { send } from "./messaging";
 import type { Pick } from "./picker";
@@ -16,6 +27,14 @@ export interface Draft {
   severity: Severity;
   saving: boolean;
   error: string | null;
+  /** Page errors offered for attachment, unchecked ones included. */
+  errors: DraftError[];
+}
+
+export interface DraftError {
+  entry: PageErrorEntry;
+  selected: boolean;
+  firstParty: boolean;
 }
 
 export type Connection = "connecting" | "online" | "offline";
@@ -35,6 +54,12 @@ export interface OverlayState {
   areaRect: Rect | null;
   /** Bumped on scroll, resize and DOM mutations so markers recompute their placement. */
   layoutTick: number;
+  /** Error history of the page, from the MAIN-world collector. */
+  pageErrors: PageErrorEntry[];
+  /** Epoch ms when collection started, when that was after the page loaded. */
+  errorsSince: number | null;
+  /** Occurrences already attached to an annotation, per entry id: only later ones are new. */
+  attachedErrors: Record<number, number>;
 }
 
 export function createState(): OverlayState {
@@ -52,6 +77,9 @@ export function createState(): OverlayState {
     multiRects: [],
     areaRect: null,
     layoutTick: 0,
+    pageErrors: [],
+    errorsSince: null,
+    attachedErrors: {},
   }) as OverlayState;
 }
 
@@ -138,14 +166,47 @@ export function subscribe(state: OverlayState): () => void {
 export function draftFromPick(pick: Pick): Draft {
   const first = pick.elements[0];
   const label =
-    pick.kind === "area"
-      ? `area with ${pick.elements.length} element(s)`
-      : pick.elements.length > 1
-        ? `${pick.elements.length} elements`
-        : first
-          ? describeElement(first)
-          : "element";
-  return { pick, label, comment: "", intent: "fix", severity: "important", saving: false, error: null };
+    pick.kind === "page"
+      ? "whole page"
+      : pick.kind === "area"
+        ? `area with ${pick.elements.length} element(s)`
+        : pick.elements.length > 1
+          ? `${pick.elements.length} elements`
+          : first
+            ? describeElement(first)
+            : "element";
+  return { pick, label, comment: "", intent: "fix", severity: "important", saving: false, error: null, errors: [] };
+}
+
+/** Whole-page annotation opened from the error badge, next to `anchor`. */
+export function pageDraft(anchor: { x: number; y: number }): Draft {
+  return draftFromPick({ kind: "page", elements: [], selectedText: null, area: null, anchor });
+}
+
+/** Entries with occurrences not attached to an annotation yet. */
+export function newErrors(state: OverlayState): PageErrorEntry[] {
+  return state.pageErrors.filter((error) => error.count > (state.attachedErrors[error.id] ?? 0));
+}
+
+export async function refreshPageErrors(state: OverlayState): Promise<void> {
+  const { errors, since } = await requestPageErrors(false);
+  state.pageErrors = errors;
+  state.errorsSince = since;
+}
+
+/**
+ * Fills the draft's error list with mapped locations; first-party errors are checked when `checked`.
+ * `draft` must be the reactive one read back from `state.draft`, or the check and the update miss.
+ */
+export async function loadDraftErrors(state: OverlayState, draft: Draft, checked: boolean): Promise<void> {
+  const { errors, since } = await requestPageErrors(true);
+  state.pageErrors = errors;
+  state.errorsSince = since;
+  if (state.draft !== draft) return;
+  draft.errors = newErrors(state).map((entry) => {
+    const firstParty = isFirstParty(entry);
+    return { entry, firstParty, selected: checked && firstParty };
+  });
 }
 
 /**
@@ -159,6 +220,7 @@ async function ensureResolver(): Promise<void> {
 }
 
 async function buildTargets(elements: Element[]): Promise<Target[]> {
+  if (elements.length === 0) return [];
   await ensureResolver();
   return Promise.all(
     elements.slice(0, LIMITS.targets).map(async (element) => ({ ...buildDomContext(element), source: await requestSource(element) })),
@@ -172,6 +234,7 @@ export async function saveDraft(state: OverlayState): Promise<void> {
   draft.error = null;
   try {
     const targets = await buildTargets(draft.pick.elements);
+    const attached = draft.errors.filter((item) => item.selected).map((item) => item.entry);
     const area = draft.pick.area
       ? { ...draft.pick.area, x: draft.pick.area.x + window.scrollX, y: draft.pick.area.y + window.scrollY }
       : null;
@@ -185,9 +248,11 @@ export async function saveDraft(state: OverlayState): Promise<void> {
       area,
       url: location.href,
       viewport: { width: window.innerWidth, height: window.innerHeight },
+      pageErrors: attached.map(({ id: _id, ...error }) => error),
     };
     const annotation = await send({ type: "annotation.create", sessionId: state.session.id, input });
     upsertAnnotation(state, annotation);
+    for (const error of attached) state.attachedErrors[error.id] = error.count;
     // The user may have started another draft while this one was saving; keep it.
     if (state.draft === draft) {
       state.draft = null;

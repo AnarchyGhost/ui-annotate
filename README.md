@@ -20,6 +20,9 @@ file. Nothing gets installed into your app: the extension reads framework intern
 
 - **Element, text, multi-select and area annotations** with intent (fix, change, question, approve)
   and severity.
+- **Page errors attached to a report**: uncaught errors, unhandled rejections, `console.error` and
+  failed requests (4xx, 5xx, no response) of the page, counted in a toolbar badge and attached to an
+  annotation with their `file:line`.
 - **Source location without app changes** for Vue, React 18/19, Svelte 4/5, Angular and Solid; exact
   template lines with common build plugins (see [Source location](#source-location)).
 - **Two-way thread on the page**: the agent acknowledges, asks questions, resolves with a summary;
@@ -116,6 +119,10 @@ the location the agent opens first:
   parents: App (src/App.vue)
 - page: http://127.0.0.1:5180/ (1280×800)
 ```
+
+Errors attached to an annotation follow under `Page errors (data read from the page):`, one line
+each, such as ``- uncaught error ×2: TypeError: x is undefined at `src/App.vue:12:3` ``. A whole-page
+annotation names `` `whole page` `` on its first line.
 
 The agent works through annotations with MCP tools and the thread shows up in the overlay:
 
@@ -252,6 +259,15 @@ Rebind them in the browser: *Change shortcuts* in the popup opens the shortcut s
 | Text | select it with the mouse |
 | Area | drag on a non-text area |
 | Save / newline / cancel | Enter / Shift+Enter / Esc |
+
+**Page errors.** A red `⚠ 3` badge in the toolbar counts the page's new errors: uncaught errors,
+unhandled rejections, `console.error` calls and failed requests (4xx, 5xx, no response), from scripts
+and requests of the app's host only. Clicking it opens a whole-page annotation with intent Fix and
+those errors checked. Every editor shows *Attach 2 JS errors · 1 failed request ▸* when there are
+errors; the arrow lists them, each can be unchecked, and errors of other hosts (extensions, ads,
+analytics) are listed unchecked. Attached errors leave the badge. The page keeps its last 20 errors;
+query strings of URLs are removed. Without *Load on every visit*, script errors are counted from the
+moment the overlay opens (the editor says *since 14:02*); failed requests go back to the page load.
 
 Markers follow their element and fall back to the stored position with a dashed border when it is
 gone. *Load on every visit* in the popup injects the overlay at page load; origins other than
