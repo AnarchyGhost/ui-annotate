@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import {
   DELIVERY_OFF,
   type Annotation,
@@ -91,10 +92,22 @@ export function replacesRoot(current: ProjectRootSource | null, next: ProjectRoo
   return ROOT_RANK[next] >= ROOT_RANK[current];
 }
 
-/** Whether `cwd` is the project root or a folder inside it. */
+/**
+ * Whether `cwd` is the project root or a folder inside it. An agent's cwd is a real path
+ * (process.cwd()), while the root may go through a symlink (macOS /var -> /private/var, a linked
+ * projects folder), so the root also counts resolved.
+ */
 export function withinRoot(cwd: string, root: string): boolean {
-  const normalized = root.replace(/\/+$/, "");
-  return cwd === normalized || cwd.startsWith(`${normalized}/`);
+  const inside = (base: string) => {
+    const normalized = base.replace(/\/+$/, "");
+    return cwd === normalized || cwd.startsWith(`${normalized}/`);
+  };
+  if (inside(root)) return true;
+  try {
+    return inside(realpathSync(root));
+  } catch {
+    return false;
+  }
 }
 
 /** `delivery` of the request; an extension of API level 4 sends the background run as `dispatch`. */

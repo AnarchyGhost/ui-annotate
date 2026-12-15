@@ -1,4 +1,5 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Annotation, LiveClient } from "@ui-annotate/protocol";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -61,6 +62,20 @@ describe("live clients", () => {
       [102, null, null, "cli"],
     ]);
     expect(await clients(await session(null, "http://localhost:5174/"))).toEqual([]);
+  });
+
+  it("finds the sessions of a root given through a symlink", async () => {
+    // A session reports its real cwd; the extension may hold a linked path (macOS /var -> /private/var).
+    const real = realpathSync(mkdtempSync(join(tmpdir(), "ui-annotate-real-")));
+    const link = `${real}-link`;
+    symlinkSync(real, link);
+    try {
+      await connect(104, real);
+      for (let listed: LiveClient[] = []; !listed.some((client) => client.pid === 104); await sleep(10)) listed = await clients(await session(link));
+    } finally {
+      rmSync(link, { force: true });
+      rmSync(real, { recursive: true, force: true });
+    }
   });
 
   it("drops a session when its stream closes", async () => {
