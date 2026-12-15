@@ -4,6 +4,7 @@ import type { OverlayAction, Shortcuts } from "../../../lib/messages";
 import type { OverlayState } from "../../../lib/overlay-state";
 import type { Prefs } from "../../../lib/prefs";
 import { trusted } from "../../../lib/trusted";
+import Icon from "./Icon.vue";
 
 const props = defineProps<{
   state: OverlayState;
@@ -105,49 +106,56 @@ function endDrag() {
         :aria-pressed="state.annotating"
         data-testid="ua-annotate"
         :title="hint('Annotation mode: click elements, select text or drag an area', 'annotate')"
+        aria-label="Annotate"
         @click="click.annotate"
       >
-        Annotate
+        <Icon name="annotate" /><span class="ua-button__label">Annotate</span>
       </button>
       <button
         v-if="state.multiRects.length > 0"
         class="ua-button ua-button--primary"
         data-testid="ua-commit-multi"
         title="Annotate the selected elements (Enter)"
+        :aria-label="`${state.multiRects.length} selected`"
         @click="click.commitMulti"
       >
-        {{ state.multiRects.length }} selected
+        {{ state.multiRects.length }}<span class="ua-button__label"> selected</span>
       </button>
       <button
         class="ua-button"
         :aria-pressed="state.markersHidden"
         data-testid="ua-hide-markers"
         :title="hint('Hide the numbered markers on the page', 'markers')"
+        aria-label="Hide markers"
         @click="click.markers"
       >
-        Hide markers
+        <Icon name="markersOff" /><span class="ua-button__label">Hide markers</span>
       </button>
       <button
         class="ua-button"
         :aria-pressed="hideResolved"
         data-testid="ua-hide-resolved"
         :title="hint('Hide annotations the agent resolved or dismissed', 'resolved')"
+        aria-label="Hide resolved"
         @click="click.resolved"
       >
-        Hide resolved
+        <Icon name="resolved" /><span class="ua-button__label">Hide resolved</span>
       </button>
-      <button class="ua-button" :title="`Theme: ${prefs.theme}`" @click="click.theme">
-        {{ theme === "dark" ? "☾" : "☀" }}
+      <button class="ua-button" :title="`Theme: ${prefs.theme}`" :aria-label="`Theme: ${prefs.theme}`" @click="click.theme">
+        <Icon :name="theme === 'dark' ? 'moon' : 'sun'" />
       </button>
-      <button v-if="state.connection === 'offline'" class="ua-button" title="Reconnect" @click="click.retry">Retry</button>
+      <button v-if="state.connection === 'offline'" class="ua-button" title="Reconnect" aria-label="Retry" @click="click.retry">
+        <Icon name="retry" /><span class="ua-button__label">Retry</span>
+      </button>
     </template>
     <span class="ua-count" :title="`${openCount} open annotation(s)`" data-testid="ua-count">{{ openCount }}</span>
     <button
       class="ua-button"
       :title="prefs.collapsed ? 'Expand' : 'Collapse'"
+      :aria-label="prefs.collapsed ? 'Expand' : 'Collapse'"
       @click="click.collapse"
     >
-      {{ prefs.collapsed ? "‹" : "›" }}
+      <Icon :name="prefs.collapsed ? 'chevronLeft' : 'chevronRight'" />
     </button>
   </div>
   <div
