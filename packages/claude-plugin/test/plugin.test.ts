@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,7 +147,9 @@ describe("hooks through bin/ui-annotate", () => {
     expect(await runHook("Stop", fixture("stop"), { UI_ANNOTATE_PORT: "1" })).toEqual({ stdout: "", code: 0 });
   });
 
-  it("fail open when no suitable Node.js exists", async () => {
+  // The launcher also tries fixed install paths (Homebrew, /usr/local): where Node lives there, a hook
+  // run without Node on PATH still finds it, and "no Node" cannot be staged.
+  it.skipIf(["/opt/homebrew/bin/node", "/usr/local/bin/node"].some((path) => existsSync(path)))("fail open when no suitable Node.js exists", async () => {
     const result = await runHook("Stop", fixture("stop"), { PATH: "/nonexistent", HOME: dir, UI_ANNOTATE_NODE: "/usr/bin/false" });
     expect(result).toEqual({ stdout: "", code: 0 });
   });
