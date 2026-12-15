@@ -11,6 +11,8 @@ export interface OriginSettings {
   /** Treat `#/route` as part of the page (hash routers). */
   includeHash: boolean;
   hideResolved: boolean;
+  /** Touch has no hover: first tap highlights, second tap on the same element annotates it. */
+  touchDoubleTap: boolean;
   /**
    * Who gets each new annotation: every agent session of the project (off), one live Claude Code
    * session (`clientPid`), or a background run of `agent` in the project root.
@@ -36,6 +38,7 @@ export const DEFAULT_ORIGIN_SETTINGS: OriginSettings = {
   projectRoot: null,
   includeHash: false,
   hideResolved: false,
+  touchDoubleTap: true,
   mode: "off",
   clientPid: null,
   agent: "claude",

@@ -356,6 +356,19 @@ onBeforeUnmount(() => {
           <span class="hint">For apps routed by <code>#/path</code>.</span>
         </span>
       </label>
+      <label class="switch">
+        <input
+          type="checkbox"
+          :checked="settings.touchDoubleTap"
+          data-testid="popup-touch-double-tap"
+          @change="update({ touchDoubleTap: ($event.target as HTMLInputElement).checked })"
+        />
+        <span class="track" />
+        <span class="text">
+          <span class="label">Double tap on touch</span>
+          <span class="hint">Touch has no hover: the first tap highlights, the second annotates. Off: one tap annotates.</span>
+        </span>
+      </label>
       <div class="field">
         <span class="label">New annotations go to</span>
         <div class="segmented" role="radiogroup" aria-label="New annotations go to">

@@ -66,6 +66,33 @@ test("Esc cancels the editor and leaves annotation mode", async ({ context, sw }
   expect(await annotationsFor(app.url)).toHaveLength(0);
 });
 
+test("touch: first tap highlights, second tap annotates; the popup switch makes one tap enough", async ({ context, sw }) => {
+  const page = await open(context, sw);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  const tap = async () => {
+    const box = (await page.locator("[data-testid=save]").boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+
+  await tap();
+  await expect(page.getByTestId("ua-hover")).toBeVisible();
+  await expect(page.getByTestId("ua-editor")).toBeHidden();
+  await tap();
+  await expect(page.getByTestId("ua-editor-target")).toHaveText('button "Save"');
+  await page.keyboard.press("Escape");
+
+  await sw.evaluate(async (origin) => {
+    const stored = (await chrome.storage.local.get("settings")).settings as { origins: Record<string, object> };
+    stored.origins[origin] = { ...stored.origins[origin], touchDoubleTap: false };
+    await chrome.storage.local.set({ settings: stored });
+  }, new URL(app.url).origin);
+  await tap();
+  await expect(page.getByTestId("ua-editor")).toBeVisible();
+});
+
 test("text selection creates a text annotation with the quote", async ({ context, sw }) => {
   const page = await open(context, sw);
   const text = page.locator("[data-testid=card-text]");

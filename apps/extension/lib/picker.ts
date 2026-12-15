@@ -18,6 +18,8 @@ export interface PickerCallbacks {
   onMultiChange(elements: Element[]): void;
   onAreaChange(rect: Rect | null): void;
   onPick(pick: Pick): void;
+  /** Read on every tap, so the popup switch applies without reloading. */
+  touchDoubleTap(): boolean;
 }
 
 const DRAG_THRESHOLD_PX = 6;
@@ -71,6 +73,8 @@ export class Picker {
   /** The current left-button press started on text: only then a selection becomes a text pick. */
   private downOnText = false;
   private previousUserSelect = "";
+  /** Touch has no hover: the first tap highlights this element, a second tap on it picks it. */
+  private armed: Element | null = null;
 
   constructor(
     private readonly host: Element,
@@ -109,6 +113,7 @@ export class Picker {
     window.removeEventListener("click", this.onClick, { capture: true });
     this.cancelDrag();
     this.suppressNextClick = false;
+    this.armed = null;
     this.callbacks.onHover(null);
   }
 
@@ -247,6 +252,15 @@ export class Picker {
     }
     const target = this.targetOf(event);
     if (!target) return;
+    // click is a PointerEvent in Chrome and Firefox; the tap that arms must not pick.
+    if ((event as PointerEvent).pointerType === "touch" && this.multi.length === 0 && this.callbacks.touchDoubleTap()) {
+      if (this.armed !== target) {
+        this.armed = target;
+        this.callbacks.onHover(target);
+        return;
+      }
+      this.armed = null;
+    }
     if (this.multi.length > 0) {
       if (!this.multi.includes(target)) this.multi.push(target);
       this.commitMulti();
