@@ -92,6 +92,8 @@
   color: var(--ua-fg);
   font: inherit;
   font-weight: 500;
+  /* A toolbar dragged near the right edge must not wrap "Hide markers" onto two lines. */
+  white-space: nowrap;
   cursor: pointer;
 }
 
