@@ -13,6 +13,7 @@ import { documentRect } from "../../lib/dom-context";
 import { Picker } from "../../lib/picker";
 import type { OverlayAction, Shortcuts } from "../../lib/messages";
 import { loadPrefs, savePrefs, type Prefs } from "../../lib/prefs";
+import type { DeviceId, DeviceState } from "../../lib/devices";
 import AnnotationCard from "./components/AnnotationCard.vue";
 import AnnotationEditor from "./components/AnnotationEditor.vue";
 import HighlightLayer from "./components/HighlightLayer.vue";
@@ -173,14 +174,31 @@ async function refreshSession() {
   subscribedId = id;
 }
 
+const device = ref<DeviceState | null>(null);
+
+async function setDevice(next: DeviceId, landscape: boolean) {
+  try {
+    device.value = await send({ type: "device.set", device: next, landscape });
+  } catch (error) {
+    state.error = error instanceof Error ? error.message : String(error);
+    // The toolbar shows errors only when offline; the console keeps device failures visible.
+    console.warn("[ui-annotate] device emulation failed:", state.error);
+  }
+}
+
+const htmlBox = new ResizeObserver(() => scheduleLayout());
+
 onMounted(async () => {
   window.addEventListener("keydown", onKeydown, { capture: true });
   window.addEventListener("scroll", scheduleLayout, { capture: true, passive: true });
   window.addEventListener("resize", scheduleLayout, { passive: true });
+  // Device emulation resizes the page without a final resize event; the <html> box shows it.
+  htmlBox.observe(document.documentElement);
   systemDark.addEventListener("change", (event) => (prefersDark.value = event.matches));
   mutations.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
 
   props.bus.listen((command) => {
+    if (typeof command === "object" && "device" in command) return void (device.value = command.device);
     if (command === "show") return setHidden(false);
     if (command === "activate") {
       setHidden(false);
@@ -202,6 +220,7 @@ onMounted(async () => {
 
   prefs.value = await loadPrefs(location.origin).catch(() => prefs.value);
   shortcuts.value = await send({ type: "shortcuts.get" }).catch(() => null);
+  device.value = await send({ type: "device.get" }).catch(() => null);
   await refreshSession();
 });
 
@@ -224,6 +243,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKeydown, { capture: true });
   window.removeEventListener("scroll", scheduleLayout, { capture: true });
   window.removeEventListener("resize", scheduleLayout);
+  htmlBox.disconnect();
 });
 
 defineExpose({ state });
@@ -263,6 +283,8 @@ defineExpose({ state });
       @commit-multi="commitMulti"
       @retry="refreshSession"
       @update-prefs="updatePrefs"
+      :device="device"
+      @set-device="setDevice"
     />
   </div>
 </template>

@@ -14,6 +14,8 @@ import {
   type ServerStatus,
   type Shortcuts,
 } from "../lib/messages";
+import { deviceOf, forgetDevice, refitWindow, setDevice } from "../lib/emulation";
+import type { DeviceState } from "../lib/devices";
 import { ServerClient, ServerError } from "../lib/server";
 import {
   deliveryFor,
@@ -103,6 +105,22 @@ async function shortcuts(): Promise<Shortcuts> {
 
 async function sendToOverlay(tabId: number, message: OverlayMessage): Promise<void> {
   await browser.tabs.sendMessage(tabId, message);
+}
+
+/** Tells the tab's overlay, if any, that its device changed; a tab without overlay has nobody to tell. */
+async function announceDevice(tabId: number, state: DeviceState): Promise<void> {
+  if (await hasOverlay(tabId)) await sendToOverlay(tabId, { type: "overlay.device", state });
+}
+
+/**
+ * The tab a device request is about. The overlay of a tab acts on that tab only, whatever it asks:
+ * the debugger permission must not let one page's content script reach another tab. The popup has
+ * no tab of its own and names the active one.
+ */
+function tabOf(request: { tabId?: number }, senderTabId: number | undefined): number {
+  const tabId = senderTabId ?? request.tabId;
+  if (tabId === undefined) throw new Error("no tab for the device request");
+  return tabId;
 }
 
 let syncChain: Promise<void> = Promise.resolve();
@@ -236,6 +254,15 @@ async function handle(request: BackgroundRequest, senderTabId: number | undefine
       return { ok: true };
     case "shortcuts.get":
       return shortcuts();
+    case "device.get":
+      return deviceOf(tabOf(request, senderTabId));
+    case "device.set": {
+      const tabId = tabOf(request, senderTabId);
+      const state = await setDevice(tabId, request.device, request.landscape);
+      // The popup changes the device of a tab whose overlay must update its toolbar.
+      if (request.tabId !== undefined) await announceDevice(tabId, state);
+      return state;
+    }
   }
 }
 
@@ -296,6 +323,20 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onConnect.addListener(onEventsPort);
+
+  // The user closed Chrome's debugging bar, or the tab went away: emulation is over for that tab.
+  browser.debugger?.onDetach.addListener((source) => {
+    const { tabId } = source;
+    if (tabId === undefined) return;
+    void forgetDevice(tabId)
+      .then(() => announceDevice(tabId, { supported: true, device: "desktop", landscape: false, attached: false }))
+      .catch(() => {});
+  });
+  browser.tabs.onRemoved.addListener((tabId) => void forgetDevice(tabId).catch(() => {}));
+  // The emulated screen is sized to the tab: follow window resizes.
+  browser.windows.onBoundsChanged?.addListener((window) => {
+    if (window.id !== undefined) void refitWindow(window.id).catch(() => {});
+  });
 
   browser.commands.onCommand.addListener((command, tab) => {
     const action = COMMAND_ACTIONS[command];

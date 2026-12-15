@@ -12,7 +12,8 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: "ui-annotate",
     description: "Annotate elements of a running web app and hand file:line feedback to your coding agent.",
-    permissions: ["activeTab", "scripting", "storage"],
+    // debugger: device emulation (lib/emulation.ts); Chrome cannot make it optional, Firefox has no chrome.debugger.
+    permissions: ["activeTab", "scripting", "storage", ...(browser === "firefox" ? [] : ["debugger"])],
     host_permissions: ["http://127.0.0.1/*", "http://localhost/*"],
     optional_host_permissions: ["<all_urls>"],
     action: { default_title: "ui-annotate" },

@@ -92,11 +92,76 @@
   color: var(--ua-fg);
   font: inherit;
   font-weight: 500;
+  /* A toolbar dragged near the right edge must not wrap "Hide markers" onto two lines. */
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .ua-button:hover {
   background: var(--ua-bg-soft);
+}
+
+.ua-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Tablet and mobile: icons only, the toolbar must not cover the page. Labels stay in aria-label and title. */
+@media (max-width: 1024px) {
+  .ua-button__label {
+    display: none;
+  }
+}
+
+/* Device menu: vertical, placed by placeMenu() so it never leaves the screen. */
+.ua-device {
+  display: inline-flex;
+}
+
+.ua-menu {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 170px;
+  padding: 4px;
+  background: var(--ua-bg);
+  border: 1px solid var(--ua-border);
+  border-radius: 10px;
+  box-shadow: var(--ua-shadow);
+}
+
+.ua-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ua-fg);
+  font: inherit;
+  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ua-menu__item:hover {
+  background: var(--ua-bg-soft);
+}
+
+.ua-menu__item[aria-checked="true"] {
+  background: var(--ua-accent);
+  color: var(--ua-accent-fg);
+}
+
+.ua-menu__hint {
+  margin-left: auto;
+  padding-left: 12px;
+  opacity: 0.7;
+  font-size: 0.9em;
 }
 
 .ua-button[aria-pressed="true"],

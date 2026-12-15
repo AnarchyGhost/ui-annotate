@@ -66,6 +66,36 @@ test("Esc cancels the editor and leaves annotation mode", async ({ context, sw }
   expect(await annotationsFor(app.url)).toHaveLength(0);
 });
 
+test("device button and menu emulate tablet then mobile, rotate, and go back to desktop", async ({ context, sw }) => {
+  const page = await open(context, sw);
+  const cdp = await context.newCDPSession(page);
+  // The emulated screen: its width is the device's, its height is capped to the tab.
+  const size = () => page.evaluate(() => [screen.width, navigator.maxTouchPoints, Boolean((navigator as Navigator & { userAgentData?: { mobile: boolean } }).userAgentData?.mobile)]);
+  // Once the tab emulates touch, Playwright's mouse click hangs: press like a finger instead.
+  const press = async (testId: string) => {
+    const box = (await page.getByTestId(testId).boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+
+  // Mouse: hovering the button opens the menu; picking closes it.
+  await page.getByTestId("ua-device").hover();
+  await page.getByTestId("ua-device-tablet").click();
+  await expect.poll(size).toEqual([820, 5, true]);
+  await expect(page.getByTestId("ua-device-menu")).toBeHidden();
+  // A tap opens the device menu (no hover on touch); pick Mobile there.
+  await press("ua-device");
+  await press("ua-device-mobile");
+  await expect.poll(size).toEqual([390, 5, true]);
+  await press("ua-rotate");
+  await expect.poll(size).toEqual([844, 5, true]);
+  await press("ua-device");
+  await press("ua-device-desktop");
+  await expect.poll(async () => (await size()).slice(1)).toEqual([0, false]);
+  await expect(page.getByTestId("ua-rotate")).toBeHidden();
+});
+
 test("text selection creates a text annotation with the quote", async ({ context, sw }) => {
   const page = await open(context, sw);
   const text = page.locator("[data-testid=card-text]");
