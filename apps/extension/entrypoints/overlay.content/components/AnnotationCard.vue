@@ -3,7 +3,7 @@ import { formatLocation, type AnnotationStatus } from "@ui-annotate/protocol";
 import { computed, ref, watch } from "vue";
 import { send } from "../../../lib/messaging";
 import { removeAnnotation, upsertAnnotation, type OverlayState } from "../../../lib/overlay-state";
-import { panelPosition } from "../../../lib/panel-position";
+import { panelMaxHeight, panelPosition } from "../../../lib/panel-position";
 import { placeAnnotation } from "../../../lib/placement";
 import { trusted } from "../../../lib/trusted";
 
@@ -30,7 +30,10 @@ const position = computed(() => {
   void props.state.layoutTick;
   if (!annotation.value) return { left: "12px", top: "12px" };
   const { rect } = placeAnnotation(annotation.value);
-  return panelPosition({ x: rect.x + rect.width - window.scrollX, y: rect.y - window.scrollY }, 360);
+  // The thread makes the card grow up to its CSS max-height; placing it for that height keeps its
+  // bottom (reply box, actions) on screen. shortcut: a short card near the bottom sits higher than
+  // needed; measure the card with a ResizeObserver if that bothers.
+  return panelPosition({ x: rect.x + rect.width - window.scrollX, y: rect.y - window.scrollY }, panelMaxHeight());
 });
 
 const location = computed(() => {
