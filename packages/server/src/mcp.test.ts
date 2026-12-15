@@ -129,9 +129,18 @@ describe("process lifetime", () => {
   });
 });
 
+/**
+ * Stops the daemon an MCP client started on `port`, by the pid its /health reports. `fuser -k` did
+ * this before, but macOS's fuser has no port lookup and the test failed there.
+ */
+async function stopDaemon(port: number): Promise<void> {
+  const health = await fetch(`http://127.0.0.1:${port}/health`).then((response) => response.json() as Promise<{ pid?: number }>).catch(() => null);
+  if (health?.pid) process.kill(health.pid);
+}
+
 describe("outdated daemon", () => {
   it("is replaced by the current one when an MCP client starts", async () => {
-    const { spawn, execFileSync } = await import("node:child_process");
+    const { spawn } = await import("node:child_process");
     const port = await freePort();
     // Health of a daemon from before API level 2: no `api` field.
     const old = spawn(process.execPath, [
@@ -152,7 +161,7 @@ describe("outdated daemon", () => {
     } finally {
       old.kill();
       await client.close();
-      execFileSync("fuser", ["-k", `${port}/tcp`], { stdio: "ignore" });
+      await stopDaemon(port);
     }
   });
 });
@@ -170,8 +179,7 @@ describe("daemon autostart", () => {
       expect(health).toMatchObject({ ok: true });
     } finally {
       await client.close();
-      const { execFileSync } = await import("node:child_process");
-      execFileSync("fuser", ["-k", `${port}/tcp`], { stdio: "ignore" });
+      await stopDaemon(port);
     }
   });
 });
