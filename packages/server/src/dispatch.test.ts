@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Annotation } from "@ui-annotate/protocol";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { agentCommand, parseOutcomes, type AgentCommand } from "./dispatch.js";
-import { annotationInput, startTestDaemon, type TestDaemon } from "./test-helpers.js";
+import { annotationInput, freePort, startTestDaemon, type TestDaemon } from "./test-helpers.js";
 
 /**
  * Fake agent: reads the prompt from stdin, logs start/end and the dispatch env to run.log in the
@@ -53,7 +53,10 @@ afterEach(async () => {
 });
 
 async function session(projectRoot: string | null = root) {
-  const response = await t.call("/sessions", { method: "POST", json: { url: "http://localhost:5173/settings", title: "Settings", projectRoot } });
+  // Without a root the daemon looks for the dev server listening on the page's port: take a free one,
+  // so a dev server running on 5173 on this machine does not give the session a root.
+  const port = projectRoot === null ? await freePort() : 5173;
+  const response = await t.call("/sessions", { method: "POST", json: { url: `http://localhost:${port}/settings`, title: "Settings", projectRoot } });
   return ((await response.json()) as { id: string }).id;
 }
 

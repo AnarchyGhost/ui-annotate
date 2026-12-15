@@ -185,7 +185,9 @@ async function main() {
     await ff.send("browsingContext.navigate", { context: shortcutPage, url: urls.react19, wait: "complete" });
     await ff.send("browsingContext.activate", { context: shortcutPage });
     const chromeContext = (await ff.send("browsingContext.getTree", { "moz:scope": "chrome" })).contexts[0].context;
-    const press = (key, code, keyCodeName) =>
+    // The suggested keys of macOS: Control+Shift+F for the overlay, Command+Shift+digit for the rest.
+    const mac = process.platform === "darwin";
+    const press = (key, code, keyCodeName, modifier = ["Control", "ControlLeft", "DOM_VK_CONTROL"]) =>
       ff.evaluate(
         chromeContext,
         `(() => {
@@ -193,7 +195,7 @@ async function main() {
           const tip = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor);
           tip.beginInputTransactionForTests(win);
           const KE = win.KeyboardEvent;
-          const keys = [["Control", "ControlLeft", KE.DOM_VK_CONTROL], ["Shift", "ShiftLeft", KE.DOM_VK_SHIFT], [${JSON.stringify(key)}, ${JSON.stringify(code)}, KE.${keyCodeName}]].map(([key, code, keyCode]) => new KE("", { key, code, keyCode }));
+          const keys = [[${JSON.stringify(modifier[0])}, ${JSON.stringify(modifier[1])}, KE.${modifier[2]}], ["Shift", "ShiftLeft", KE.DOM_VK_SHIFT], [${JSON.stringify(key)}, ${JSON.stringify(code)}, KE.${keyCodeName}]].map(([key, code, keyCode]) => new KE("", { key, code, keyCode }));
           for (const key of keys) tip.keydown(key);
           for (const key of keys.reverse()) tip.keyup(key);
           return true;
@@ -208,8 +210,8 @@ async function main() {
       ["F", "KeyF", "DOM_VK_F"],
       ["F", "KeyF", "DOM_VK_F"],
       ["F", "KeyF", "DOM_VK_F"],
-      ["!", "Digit1", "DOM_VK_1"],
-      ["!", "Digit1", "DOM_VK_1"],
+      ["!", "Digit1", "DOM_VK_1", ...(mac ? [["Meta", "MetaLeft", "DOM_VK_META"]] : [])],
+      ["!", "Digit1", "DOM_VK_1", ...(mac ? [["Meta", "MetaLeft", "DOM_VK_META"]] : [])],
     ];
     const states = [];
     for (const step of steps) {

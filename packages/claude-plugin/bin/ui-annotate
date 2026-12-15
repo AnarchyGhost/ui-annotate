@@ -4,7 +4,9 @@
 # locations are tried after PATH. UI_ANNOTATE_NODE overrides the search.
 # Hooks fail open: without a suitable Node they print nothing and exit 0.
 
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+# Shell expansion, not dirname: the PATH may be bare enough to lack coreutils.
+case "$0" in */*) bin=${0%/*} ;; *) bin=. ;; esac
+root=$(CDPATH= cd -- "$bin/.." && pwd)
 cli="$root/dist/cli.js"
 
 suitable() {
