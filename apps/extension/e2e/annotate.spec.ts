@@ -26,11 +26,12 @@ test("click + note creates an element annotation and blocks the page click", asy
   await expect(page.getByTestId("ua-hover")).toBeVisible();
   await page.locator("[data-testid=save]").click();
   await expect(page.getByTestId("ua-editor-target")).toHaveText('button "Save"');
-  // Keyboard, so the change events are trusted (selectOption dispatches synthetic ones).
+  // Keyboard, so the change events are trusted (selectOption dispatches synthetic ones). Type-ahead:
+  // on macOS the arrow keys open a closed select instead of changing its value.
   await page.getByTestId("ua-severity").focus();
-  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("b");
   await page.getByTestId("ua-intent").focus();
-  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("c");
   await page.getByTestId("ua-comment").focus();
   await page.getByTestId("ua-comment").fill("Make it green");
   await page.getByTestId("ua-comment").press("Shift+Enter");
