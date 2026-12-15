@@ -2,7 +2,7 @@
 import type { Annotation } from "@ui-annotate/protocol";
 import { computed, ref } from "vue";
 import type { OverlayState } from "../../../lib/overlay-state";
-import { placeAnnotation } from "../../../lib/placement";
+import { placeAnnotation, storedBoxUsable } from "../../../lib/placement";
 
 const props = defineProps<{ state: OverlayState; hideResolved: boolean }>();
 const emit = defineEmits<{ open: [id: string] }>();
@@ -15,9 +15,10 @@ const visible = computed(() =>
 
 const markers = computed(() => {
   void props.state.layoutTick;
-  return visible.value.map((annotation) => {
+  return visible.value.flatMap((annotation) => {
     const { rect, attached } = placeAnnotation(annotation);
-    return { annotation, attached, x: rect.x + rect.width, y: rect.y };
+    if (!attached && !storedBoxUsable(annotation)) return [];
+    return [{ annotation, attached, x: rect.x + rect.width, y: rect.y }];
   });
 });
 
