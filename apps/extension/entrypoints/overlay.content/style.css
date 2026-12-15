@@ -101,6 +101,19 @@
   background: var(--ua-bg-soft);
 }
 
+.ua-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Tablet and mobile: icons only, the toolbar must not cover the page. Labels stay in aria-label and title. */
+@media (max-width: 1024px) {
+  .ua-button__label {
+    display: none;
+  }
+}
+
 .ua-button[aria-pressed="true"],
 .ua-button--primary {
   background: var(--ua-accent);
