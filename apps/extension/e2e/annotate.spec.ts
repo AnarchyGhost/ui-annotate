@@ -90,6 +90,11 @@ test("Inspector shows the CSS of the element, edits it live and adds the changes
   await expect(rules.first()).toContainText(".primary");
   // The less specific button rule loses color to .primary.
   await expect(rules.filter({ hasText: "button" }).locator(".ua-prop--overridden")).toContainText("color");
+  // Accessibility: dark text on the page's white background passes, a click adds the line.
+  await page.getByTestId("ua-inspector-a11y").click();
+  await expect(inspector.getByTestId("ua-inspector-check").filter({ hasText: "contrast" })).toContainText(/AA ✓/);
+  await inspector.getByTestId("ua-inspector-check").filter({ hasText: "role" }).locator("button").click();
+  await expect(page.getByTestId("ua-comment")).toHaveValue(/\nrole: button$/);
   await page.getByTestId("ua-inspector-close").click();
   await expect(inspector).toBeHidden();
   // Closing the inspector gives the page its own CSS back.

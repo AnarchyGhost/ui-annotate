@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { applyEdit, boxModel, computedGroups, declarationText, editsText, matchedRules, placeInspector, revertEdit, type StyleEdit } from "../../../lib/css-inspector";
+import { a11yChecks } from "../../../lib/a11y";
 import { describeElement } from "../../../lib/dom-context";
 import { trusted } from "../../../lib/trusted";
 
@@ -13,7 +14,7 @@ const emit = defineEmits<{ insert: [text: string]; close: [] }>();
 
 const WIDTH = 330;
 const index = ref(0);
-const tab = ref<"styles" | "rules">("styles");
+const tab = ref<"styles" | "rules" | "a11y">("styles");
 const copied = ref<string | null>(null);
 // Read per element and again after each edit, not on every page change.
 const revision = ref(0);
@@ -22,6 +23,8 @@ const groups = computed(() => (revision.value, element.value ? computedGroups(el
 const box = computed(() => (revision.value, element.value ? boxModel(element.value) : null));
 const rules = computed(() => (revision.value, element.value ? matchedRules(element.value) : { rules: [], unreadable: 0 }));
 const label = computed(() => (element.value ? describeElement(element.value) : ""));
+const checks = computed(() => (revision.value, tab.value === "a11y" && element.value ? a11yChecks(element.value) : []));
+const STATUS = { pass: "✓", warn: "!", fail: "✗", info: "" } as const;
 const inlineStyle = computed(() => (element.value as HTMLElement | null)?.style ?? null);
 
 // shallowRef: a reactive proxy around CSSStyleDeclaration breaks its native methods.
@@ -74,6 +77,7 @@ const revert = (style: CSSStyleDeclaration, name: string) =>
     revision.value += 1;
   });
 const insertEdits = trusted(() => emit("insert", editsText(edits.value)));
+const insertCheck = (text: string) => trusted(() => emit("insert", text));
 // Edits are a preview: the page gets its own CSS back when the inspector or the note closes.
 onBeforeUnmount(() => [...edits.value].reverse().forEach(revertEdit));
 
@@ -92,7 +96,7 @@ onMounted(() => {
 onBeforeUnmount(() => window.removeEventListener("resize", place));
 
 const close = trusted(() => emit("close"));
-const show = (next: "styles" | "rules") => trusted(() => (tab.value = next));
+const show = (next: "styles" | "rules" | "a11y") => trusted(() => (tab.value = next));
 const step = (delta: number) => trusted(() => (index.value = (index.value + delta + props.elements.length) % props.elements.length));
 
 const copy = (name: string, value: string) =>
@@ -141,8 +145,10 @@ const sides = (value: { top: number; right: number; bottom: number; left: number
       <button role="tab" class="ua-tab" :aria-selected="tab === 'rules'" data-testid="ua-inspector-rules" @click="show('rules')($event)">
         Rules <span class="ua-hint">{{ rules.rules.length }}</span>
       </button>
+      <button role="tab" class="ua-tab" :aria-selected="tab === 'a11y'" title="Accessibility" data-testid="ua-inspector-a11y" @click="show('a11y')($event)">A11y</button>
     </div>
-    <p class="ua-hint ua-inspector__help">
+    <p v-if="tab === 'a11y'" class="ua-hint ua-inspector__help">Click a line to add it to the note. WCAG checks, approximated from the page.</p>
+    <p v-else class="ua-hint ua-inspector__help">
       Click a value to try another one on the page.<template v-if="tab === 'rules'"> A rule changes every element it matches.</template>
     </p>
     <div v-if="edits.length > 0" class="ua-inspector__edits">
@@ -196,6 +202,15 @@ const sides = (value: { top: number; right: number; bottom: number; left: number
           </button>
         </div>
       </section>
+    </template>
+
+    <template v-else-if="tab === 'a11y'">
+      <div v-for="check in checks" :key="check.name" class="ua-prop" :class="`ua-check--${check.status}`" data-testid="ua-inspector-check">
+        <button class="ua-prop__main" @click="insertCheck(`${check.name}: ${check.value}`)($event)">
+          <span class="ua-prop__name">{{ check.name }}</span><span class="ua-prop__value">{{ check.value }}</span>
+        </button>
+        <span class="ua-check__status" :aria-label="check.status">{{ STATUS[check.status] }}</span>
+      </div>
     </template>
 
     <template v-else>

@@ -264,7 +264,12 @@ Click a value to try another one on the page (Enter applies, Esc cancels, ↺ un
 it goes in the element's style attribute; in *Rules* it changes the rule, so every element it
 matches. *Add to note* writes the changes into the note, old and new value per rule and file. The
 page gets its own CSS back when the inspector or the note closes; a re-render by the framework or a
-hot reload can also drop a change earlier. Stylesheets from another origin cannot be read by
+hot reload can also drop a change earlier.
+
+*A11y* checks the element against WCAG: text contrast with AA and AAA (normal or large text), role,
+accessible name, keyboard access and target size for controls, `aria-hidden`. Contrast over a
+background image or gradient is not measured, and the name follows the usual rules in a simplified
+way. A click adds the line to the note. Stylesheets from another origin cannot be read by
 scripts, so their rules are not listed; cascade layers are not ranked.
 
 Markers follow their element and fall back to the stored position with a dashed border when it is

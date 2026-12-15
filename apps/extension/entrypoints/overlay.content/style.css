@@ -653,3 +653,20 @@
   gap: 4px;
   flex: none;
 }
+.ua-check__status {
+  flex: none;
+  width: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+.ua-check--pass .ua-check__status {
+  color: var(--ua-ok);
+}
+.ua-check--warn .ua-check__status,
+.ua-check--warn .ua-prop__value {
+  color: var(--ua-warn);
+}
+.ua-check--fail .ua-check__status,
+.ua-check--fail .ua-prop__value {
+  color: var(--ua-danger);
+}
