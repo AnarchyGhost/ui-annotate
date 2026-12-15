@@ -18,6 +18,8 @@ export async function launchFirefox({ port, prefs = {}, headless = true, systemA
   const flags = [...(headless ? ["--headless"] : []), ...(systemAccess ? ["--remote-allow-system-access"] : [])];
   const proc = spawn(binary, [...flags, "--no-remote", "--profile", profile, `--remote-debugging-port=${port}`], {
     stdio: ["ignore", "ignore", "pipe"],
+    // Recent Firefox (162) wants this variable as well as the flag before it grants system access.
+    env: systemAccess ? { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" } : process.env,
   });
   let version = "";
   await new Promise((resolve, reject) => {
